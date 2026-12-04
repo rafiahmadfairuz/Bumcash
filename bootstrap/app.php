@@ -12,6 +12,7 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
+        $middleware->append(\App\Http\Middleware\SecurityHeaders::class);
         $middleware->alias(['role' => \App\Http\Middleware\RoleMiddleware::class]);
         $middleware->redirectGuestsTo('/login');
         $middleware->redirectUsersTo(fn (Request $request): string => $request->user()?->role === 'WARGA' ? ($request->user()->hasVerifiedEmail() ? '/warga' : '/email/verify') : '/pengelola');

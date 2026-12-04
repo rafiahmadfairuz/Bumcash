@@ -22,6 +22,9 @@ class DashboardKeuanganController extends Controller
         ]);
         $tanggalMulai = Carbon::parse($filter['tanggal_mulai'] ?? now()->startOfMonth()->toDateString())->startOfDay();
         $tanggalAkhir = Carbon::parse($filter['tanggal_akhir'] ?? now()->toDateString())->endOfDay();
+        if ($tanggalMulai->gt($tanggalAkhir)) {
+            $tanggalAkhir = $tanggalMulai->copy()->endOfDay();
+        }
         $unitUsahaId = isset($filter['unit_usaha_id']) ? (int) $filter['unit_usaha_id'] : null;
 
         $query = ArusKas::with(['unitUsaha', 'transaksiPembayaran.tagihan', 'pencatat'])
@@ -64,6 +67,9 @@ class DashboardKeuanganController extends Controller
         ]);
         $tanggalMulai = Carbon::parse($filter['tanggal_mulai'] ?? now()->startOfYear()->toDateString())->startOfDay();
         $tanggalAkhir = Carbon::parse($filter['tanggal_akhir'] ?? now()->toDateString())->endOfDay();
+        if ($tanggalMulai->gt($tanggalAkhir)) {
+            $tanggalAkhir = $tanggalMulai->copy()->endOfDay();
+        }
 
         return view('pengelola.laporan-musdes', [
             ...$laporan->laporanMusdes($tanggalMulai, $tanggalAkhir),

@@ -44,7 +44,22 @@ class LaporanKeuanganService
             : ($nilai > 0 ? 100.0 : 0.0);
 
         $tagihanTerbit = Tagihan::query()
-            ->whereRaw('(periode_tahun * 100 + periode_bulan) between ? and ?', [(int) $tanggalMulai->format('Ym'), (int) $tanggalAkhir->format('Ym')]);
+            ->where(function ($query) use ($tanggalMulai, $tanggalAkhir): void {
+                $query->where(function ($bulanan) use ($tanggalMulai, $tanggalAkhir): void {
+                    $bulanan->whereNotNull('periode_tahun')
+                        ->whereNotNull('periode_bulan')
+                        ->whereRaw('(periode_tahun * 100 + periode_bulan) between ? and ?', [
+                            (int) $tanggalMulai->format('Ym'),
+                            (int) $tanggalAkhir->format('Ym'),
+                        ]);
+                })->orWhere(function ($nonBulanan) use ($tanggalMulai, $tanggalAkhir): void {
+                    $nonBulanan->whereNull('periode_tahun')
+                        ->whereBetween('created_at', [
+                            $tanggalMulai->copy()->startOfDay(),
+                            $tanggalAkhir->copy()->endOfDay(),
+                        ]);
+                });
+            });
         if ($unitUsahaId) $tagihanTerbit->whereHas('layanan', fn ($query) => $query->where('unit_usaha_id', $unitUsahaId));
         $nominalTerbit = (float) (clone $tagihanTerbit)->sum('nominal');
         $nominalLunas = (float) (clone $tagihanTerbit)->where('status', 'SELESAI')->sum('nominal');
@@ -95,7 +110,7 @@ class LaporanKeuanganService
                     'unit' => $baris->unitUsaha->nama_unit,
                     'kategori' => $baris->kategori_akun,
                     'keterangan' => $baris->keterangan,
-                    'sumber' => 'Pengeluaran manual',
+                    'sumber' => $baris->sumber === 'OTOMATIS_LAYANAN_WARGA' ? 'Setor tagihan provider (PPOB)' : 'Pengeluaran manual',
                     'nominal' => (float) $baris->nominal,
                 ];
             }
@@ -181,8 +196,8 @@ class LaporanKeuanganService
                 'unit' => $item->unitUsaha->nama_unit,
                 'nominal' => (float) $item->nominal,
                 'jenis' => $item->jenis,
-                'status' => $item->sumber === 'OTOMATIS_LAYANAN_WARGA' ? 'LUNAS' : ($item->jenis === 'PENGELUARAN' ? 'KELUAR' : 'MASUK'),
-                'keterangan' => $item->sumber === 'OTOMATIS_LAYANAN_WARGA' ? 'Pembayaran tagihan terkonfirmasi' : 'Pencatatan kas manual',
+                'status' => $item->sumber === 'OTOMATIS_LAYANAN_WARGA' ? ($item->jenis === 'PENGELUARAN' ? 'SETOR PPOB' : 'LUNAS') : ($item->jenis === 'PENGELUARAN' ? 'KELUAR' : 'MASUK'),
+                'keterangan' => $item->sumber === 'OTOMATIS_LAYANAN_WARGA' ? ($item->jenis === 'PENGELUARAN' ? 'Pelunasan otomatis ke provider' : 'Pembayaran tagihan terkonfirmasi') : 'Pencatatan kas manual',
                 'kode' => $item->kode_kas,
             ]);
 

@@ -25,4 +25,21 @@ _ide_helper.php
 Homestead.json
 Homestead.yaml
 Thumbs.db
-.taste-skill
+
+# AI agent, plugin, skill, & local tooling files
+/.agent/
+/.agents/
+/.antislop-pixel/
+/.claude/
+/.gemini/
+/.mcp.json
+/.taste-skill/
+/AGENT_MEMORY.md
+/CLAUDE.md
+/HANDOFF.md
+/b.md
+/boost.json
+/keuangan-desa
+/laravel
+*.sqlite
+*.sqlite3
